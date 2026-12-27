@@ -1,0 +1,31 @@
+name: Build & Release
+on:
+  push:
+    branches: [main]
+    paths: [proyek.zip, .github/workflows/build.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip proyek
+        run: unzip -q proyek.zip -d src
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Build APK
+        run: |
+          DIR=$(dirname "$(find src -name 'settings.gradle*' | head -n 1)")
+          gradle -p "$DIR" assembleDebug
+          cp "$DIR"/app/build/outputs/apk/debug/*.apk app.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${{ github.run_number }}" app.apk --title "v1.0.${{ github.run_number }}" --notes "Build otomatis"
